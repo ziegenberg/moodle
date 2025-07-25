@@ -98,6 +98,8 @@
         "phpxmlrpc/phpxmlrpc": "4.11.6",
         "ralouphie/getallheaders": "3.0.3",
         "league/oauth2-server": "^9.4",
+        "league/uri": "7.10.1",
+        "league/uri-interfaces": "7.10.1",
         "symfony/console": "^7.3"
     },
     "suggest": {
