@@ -8810,30 +8810,14 @@ function cleanremoteaddr($addr, $compress=false) {
             $addr = implode(':', $parts);
         }
 
-        if (strpos($addr, '::') !== false) {
-            // Expand the '::' compression (RFC 4291) into the required number of zero groups.
-            // It must be the only compression marker and must stand for at least one zero group,
-            // so at most seven real groups are allowed on either side of it.
-            if (substr_count($addr, '::') != 1) {
-                return null; // Malformed - more than one '::'.
-            }
-            [$head, $tail] = explode('::', $addr, 2);
-            $headparts = ($head === '') ? [] : explode(':', $head);
-            $tailparts = ($tail === '') ? [] : explode(':', $tail);
-            if (in_array('', $headparts, true) || in_array('', $tailparts, true)) {
-                return null; // Malformed - empty group next to '::'.
-            }
-            if (count($headparts) + count($tailparts) > 7) {
-                return null; // Malformed - '::' must stand for at least one zero group.
-            }
-            $parts = array_merge($headparts, array_fill(0, 8 - count($headparts) - count($tailparts), '0'), $tailparts);
-        } else {
-            // No compression - all eight groups must be present.
-            $parts = explode(':', $addr);
-            if (count($parts) != 8) {
-                return null; // Malformed.
-            }
+        // Expand the '::' compression (RFC 4291) into the eight groups using inet_pton(), the same
+        // parser that address_in_subnet() already relies on for IPv4-mapped IPv6 addresses, and
+        // that is_ip_address() (filter_var) is aligned with.
+        $packed = @inet_pton($addr);
+        if ($packed === false || strlen($packed) !== 16) {
+            return null; // Incorrect format - sorry.
         }
+        $parts = str_split(bin2hex($packed), 4);
 
         $adr = implode(':', $parts);
         if (!preg_match('/^([0-9a-f]{1,4})(:[0-9a-f]{1,4})*$/i', $adr)) {
