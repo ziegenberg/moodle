@@ -29,6 +29,7 @@ namespace core;
  * A string manager subclass that pretends a caller-specified set of language packs are installed.
  *
  * Useful for tests that exercise language-selection logic without requiring real lang packs on disk.
+ * Optionally also fakes translated country names via {@see get_list_of_countries()}.
  *
  * Usage:
  * testable_string_manager_for_current_language_tests::set_fake_list_of_installed_languages([
@@ -45,17 +46,23 @@ class testable_string_manager_for_current_language_tests extends \core_string_ma
     /** @var array $installedlanguages map of lang code => human name to pretend are installed. */
     protected $installedlanguages;
 
+    /** @var array $countrynames map of lang code => country code => translated country name. */
+    protected $countrynames = [];
+
     /**
      * Start pretending that a specific set of languages are installed.
      *
      * @param array $installedlanguages e.g. ['en' => 'English', 'fr' => 'French']
+     * @param array $countrynames e.g. ['en' => ['AU' => 'Australia'], 'fr' => ['AU' => 'Australie']]
      */
-    public static function set_fake_list_of_installed_languages(array $installedlanguages): void {
+    public static function set_fake_list_of_installed_languages(array $installedlanguages, array $countrynames = []): void {
         global $CFG;
 
         $oldsetting = $CFG->config_php_settings['customstringmanager'] ?? null;
         $CFG->config_php_settings['customstringmanager'] = self::class;
-        get_string_manager(true)->installedlanguages = $installedlanguages;
+        $stringman = get_string_manager(true);
+        $stringman->installedlanguages = $installedlanguages;
+        $stringman->countrynames = $countrynames;
 
         unset($CFG->config_php_settings['customstringmanager']);
         if ($oldsetting) {
@@ -78,5 +85,29 @@ class testable_string_manager_for_current_language_tests extends \core_string_ma
      */
     public function get_list_of_translations($returnall = false): array {
         return $this->installedlanguages;
+    }
+
+    /**
+     * Returns the fake list of country names, translated into the given language.
+     *
+     * If no fake country names were set, the parent implementation is used. Mirrors the
+     * parent's contract: null language means current language, unknown languages fall
+     * back to English.
+     *
+     * @param bool $returnall return all or just enabled
+     * @param string|null $lang moodle translation language, null means use current
+     * @return array two-letter country code => translated name
+     */
+    public function get_list_of_countries($returnall = false, $lang = null): array {
+        if (empty($this->countrynames)) {
+            return parent::get_list_of_countries($returnall, $lang);
+        }
+        if ($lang === null) {
+            $lang = current_language();
+        }
+        if (isset($this->countrynames[$lang])) {
+            return $this->countrynames[$lang];
+        }
+        return $this->countrynames['en'] ?? [];
     }
 }

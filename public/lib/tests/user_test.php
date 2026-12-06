@@ -16,6 +16,8 @@
 
 namespace core;
 
+require_once(__DIR__ . '/fixtures/testable_string_manager_for_current_language_tests.php');
+
 /**
  * Test core_user class.
  *
@@ -702,6 +704,46 @@ final class user_test extends \advanced_testcase {
         $nonexistingproperty = 'coutries';
         $this->expectExceptionMessage('Invalid property requested: ' . $nonexistingproperty);
         \core_user::get_property_null($nonexistingproperty);
+    }
+
+    /**
+     * Test that the country property choices are localised to the current language.
+     *
+     * Regression test for MDL-90512: the country list shown in the upload users default
+     * values form used to be displayed in English because get_list_of_countries() was
+     * called with an invalid second argument.
+     */
+    public function test_get_property_choices_countries_are_localised(): void {
+        $this->resetAfterTest();
+
+        testable_string_manager_for_current_language_tests::set_fake_list_of_installed_languages([
+            'en' => 'English',
+            'de' => 'German',
+        ], [
+            'en' => ['AU' => 'Australia', 'BE' => 'Belgium'],
+            'de' => ['AU' => 'Australien', 'BE' => 'Belgien'],
+        ]);
+
+        try {
+            // Rebuild the property cache with the German current language.
+            \core_user::reset_caches();
+            force_current_language('de');
+
+            $choices = \core_user::get_property_choices('country');
+            $this->assertSame('Australien', $choices['AU']);
+            $this->assertSame('Belgien', $choices['BE']);
+
+            // The list is in English again when the current language is English.
+            force_current_language('en');
+            \core_user::reset_caches();
+
+            $choices = \core_user::get_property_choices('country');
+            $this->assertSame('Australia', $choices['AU']);
+            $this->assertSame('Belgium', $choices['BE']);
+        } finally {
+            force_current_language('');
+            testable_string_manager_for_current_language_tests::reset_installed_languages_override();
+        }
     }
 
     /**
