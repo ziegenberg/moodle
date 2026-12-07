@@ -32,6 +32,7 @@ Feature: A teacher can choose whether to provide a printer-friendly glossary ent
       | glossary1 | student1 | Just a test concept  | Concept definition  | 1        |
     And I am on the "Test glossary name" "glossary activity" page logged in as student1
     And I press "Export entries"
+    And "//a[normalize-space(.)='Printer-friendly version' and .//*[@aria-label='Opens in new window']]" "xpath_element" should exist
     And I click on "Printer-friendly version" "link"
     And I switch to a second window
     Then I should see "Just a test concept"
