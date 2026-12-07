@@ -38,6 +38,8 @@ Feature: A teacher can choose whether to provide a printer-friendly glossary ent
     And the page title should contain "Printer-friendly version | Test glossary name"
     And "Test glossary name" "heading" should exist
     And "Just a test concept" "heading" should exist
+    And "//h2[normalize-space(.)='J']" "xpath_element" should exist
+    And "//h3[normalize-space(.)='Just a test concept']" "xpath_element" should exist
     And the page should meet accessibility standards with "best-practice" extra tests
 
     Examples:
@@ -71,7 +73,8 @@ Feature: A teacher can choose whether to provide a printer-friendly glossary ent
     And I press "Export entries"
     When I click on "Printer-friendly version" "link"
     And I switch to a second window
-    Then "Just a test concept" "heading" should exist
+    Then "//h2[normalize-space(.)='Just a test concept']" "xpath_element" should exist
+    And "//h2[normalize-space(.)='J']" "xpath_element" should not exist
     And the page should meet accessibility standards with "best-practice" extra tests
 
   @javascript
