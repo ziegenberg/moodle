@@ -1469,6 +1469,30 @@ function feedback_get_item_class($typ) {
 }
 
 /**
+ * Check whether a feedback item type is usable with the current site configuration.
+ *
+ * Item types implementing {@see feedback_item_configurable} can declare that they require
+ * additional site configuration (for example, the captcha item requires the site reCAPTCHA
+ * keys). Types that do not implement the interface are always considered usable.
+ *
+ * @param string $typ the item type
+ * @return bool true if the item type is configured and can be used
+ */
+function feedback_item_is_configured($typ) {
+    global $CFG;
+
+    $itemclassname = 'feedback_item_' . $typ;
+    $itemclasspath = "{$CFG->dirroot}/mod/feedback/item/{$typ}/lib.php";
+    if (!class_exists($itemclassname) && file_exists($itemclasspath)) {
+        require_once($itemclasspath);
+    }
+    if (!class_exists($itemclassname) || !is_a($itemclassname, 'feedback_item_configurable', true)) {
+        return true;
+    }
+    return $itemclassname::is_configured();
+}
+
+/**
  * load the available item plugins from given subdirectory of $CFG->dirroot
  * the default is "mod/feedback/item"
  *
@@ -1506,6 +1530,9 @@ function feedback_load_feedback_items_options() {
     }
 
     foreach ($feedback_names as $fn) {
+        if (!feedback_item_is_configured($fn)) {
+            continue;
+        }
         $feedback_options[$fn] = get_string($fn, 'feedback');
     }
     asort($feedback_options);
