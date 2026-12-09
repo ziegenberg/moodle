@@ -313,6 +313,12 @@ class mod_feedback_completion extends mod_feedback_structure {
             if ($item->typ === 'pagebreak') {
                 $pages[] = [];
             } else if ($this->can_see_item($item) !== false) {
+                if (!feedback_item_is_configured($item->typ)) {
+                    // Skip items that cannot be used with the current site configuration (for example,
+                    // a captcha item when the reCAPTCHA keys have been removed). This also removes
+                    // empty pages that would only contain hidden items.
+                    continue;
+                }
                 $pages[count($pages) - 1][] = $item;
             }
         }
