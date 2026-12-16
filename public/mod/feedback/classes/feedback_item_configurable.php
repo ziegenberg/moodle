@@ -14,6 +14,8 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+namespace mod_feedback;
+
 /**
  * Interface for feedback item types that require additional site configuration.
  *
@@ -22,7 +24,7 @@
  * configured.
  *
  * @package   mod_feedback
- * @copyright 2026 Daniel Ziegenberg <daniel@ziegenberg.at>
+ * @copyright 2026 Moodle Pty Ltd
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 interface feedback_item_configurable {

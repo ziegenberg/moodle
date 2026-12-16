@@ -127,8 +127,7 @@ final class captcha_test extends advanced_testcase {
     }
 
     /**
-     * Test that a page which only contains an unconfigured captcha item becomes empty and is
-     * skipped when navigating the feedback.
+     * Test that a page which only contains an unconfigured captcha item is dropped from the pages.
      */
     public function test_captcha_only_page_is_skipped(): void {
         $this->resetAfterTest();
@@ -138,9 +137,11 @@ final class captcha_test extends advanced_testcase {
 
         set_config('recaptchapublickey', 'publickey');
         set_config('recaptchaprivatekey', 'privatekey');
+        $feedbackgenerator->create_item_textfield($feedback);
         $feedbackgenerator->create_item_pagebreak($feedback);
         $item = $feedbackgenerator->create_item_captcha($feedback);
         $feedbackgenerator->create_item_pagebreak($feedback);
+        $feedbackgenerator->create_item_textfield($feedback);
         set_config('recaptchapublickey', '');
         set_config('recaptchaprivatekey', '');
 
@@ -148,11 +149,74 @@ final class captcha_test extends advanced_testcase {
         $completion = new mod_feedback_completion($feedback, $cm, $course->id);
         $pages = $completion->get_pages();
 
-        // The captcha is not on any page, so all pages are empty and there is no next page.
+        // The captcha is not on any page, and the page that only contained it is dropped,
+        // so the two textfield pages follow each other directly.
+        $this->assertCount(2, $pages);
         foreach ($pages as $pageitems) {
             $this->assertNotContains($item->id, array_column($pageitems, 'id'));
+            $this->assertNotEmpty($pageitems);
         }
-        $this->assertNull($completion->get_next_page(0));
+        $this->assertEquals(1, $completion->get_next_page(0, false));
+    }
+
+    /**
+     * Test that a feedback whose only item is an unconfigured captcha is considered empty.
+     */
+    public function test_is_empty_ignores_unconfigured_items(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $feedback = $this->getDataGenerator()->create_module('feedback', ['course' => $course]);
+        $feedbackgenerator = $this->getDataGenerator()->get_plugin_generator('mod_feedback');
+
+        set_config('recaptchapublickey', 'publickey');
+        set_config('recaptchaprivatekey', 'privatekey');
+        $feedbackgenerator->create_item_captcha($feedback);
+        set_config('recaptchapublickey', '');
+        set_config('recaptchaprivatekey', '');
+
+        $cm = get_fast_modinfo($course)->instances['feedback'][$feedback->id];
+        $structure = new mod_feedback_structure($feedback, $cm);
+        $this->assertTrue($structure->is_empty());
+
+        // With another visible item the feedback is not empty anymore.
+        $feedbackgenerator->create_item_textfield($feedback);
+        $structure = new mod_feedback_structure($feedback, $cm);
+        $this->assertFalse($structure->is_empty());
+    }
+
+    /**
+     * Test that the get_items webservice keeps the captcha for users with report capabilities
+     * but does not return it to students when reCAPTCHA is not configured.
+     */
+    public function test_get_items_webservice_filters_unconfigured_captcha_for_students(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $student = $this->getDataGenerator()->create_user();
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $this->getDataGenerator()->enrol_user($student->id, $course->id);
+        $feedback = $this->getDataGenerator()->create_module('feedback', ['course' => $course]);
+        $feedbackgenerator = $this->getDataGenerator()->get_plugin_generator('mod_feedback');
+
+        set_config('recaptchapublickey', 'publickey');
+        set_config('recaptchaprivatekey', 'privatekey');
+        $feedbackgenerator->create_item_captcha($feedback);
+        $feedbackgenerator->create_item_textfield($feedback);
+        set_config('recaptchapublickey', '');
+        set_config('recaptchaprivatekey', '');
+
+        // Students do not get the unconfigured captcha in the download.
+        $this->setUser($student);
+        $items = \mod_feedback_external::get_items($feedback->id, $course->id);
+        $types = array_column($items['items'], 'typ');
+        $this->assertNotContains('captcha', $types);
+        $this->assertContains('textfield', $types);
+
+        // Users with report capabilities keep it (the stored hasvalue is used for reports).
+        $this->setUser($teacher);
+        $items = \mod_feedback_external::get_items($feedback->id, $course->id);
+        $types = array_column($items['items'], 'typ');
+        $this->assertContains('captcha', $types);
+        $this->assertContains('textfield', $types);
     }
 
     /**
@@ -197,6 +261,7 @@ final class captcha_test extends advanced_testcase {
         set_config('recaptchapublickey', 'publickey');
         set_config('recaptchaprivatekey', 'privatekey');
         $item = $feedbackgenerator->create_item_captcha($feedback);
+        $textfield = $feedbackgenerator->create_item_textfield($feedback);
         set_config('recaptchapublickey', '');
         set_config('recaptchaprivatekey', '');
 
@@ -209,15 +274,17 @@ final class captcha_test extends advanced_testcase {
 
         $_POST = mod_feedback_complete_form::mock_ajax_submit([
             'gopage' => 0,
+            'textfield_' . $textfield->id => 'Test answer',
             'savevalues' => get_string('save_entries', 'feedback'),
         ]);
         $urltogo = $completion->process_page(0);
         $this->assertNull($urltogo);
         $this->assertTrue($completion->just_completed());
 
-        // The hidden captcha item must not store a response value.
+        // The visible item stores its value, the hidden captcha item must not store a response value.
         $this->assertCount(1, $DB->get_records('feedback_completed', ['feedback' => $feedback->id]));
         $this->assertCount(0, $DB->get_records('feedback_value', ['item' => $item->id]));
         $this->assertCount(0, $DB->get_records('feedback_valuetmp', ['item' => $item->id]));
+        $this->assertCount(1, $DB->get_records('feedback_value', ['item' => $textfield->id]));
     }
 }

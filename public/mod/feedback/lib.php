@@ -1471,7 +1471,7 @@ function feedback_get_item_class($typ) {
 /**
  * Check whether a feedback item type is usable with the current site configuration.
  *
- * Item types implementing {@see feedback_item_configurable} can declare that they require
+ * Item types implementing {@see \mod_feedback\feedback_item_configurable} can declare that they require
  * additional site configuration (for example, the captcha item requires the site reCAPTCHA
  * keys). Types that do not implement the interface are always considered usable.
  *
@@ -1486,7 +1486,7 @@ function feedback_item_is_configured($typ) {
     if (!class_exists($itemclassname) && file_exists($itemclasspath)) {
         require_once($itemclasspath);
     }
-    if (!class_exists($itemclassname) || !is_a($itemclassname, 'feedback_item_configurable', true)) {
+    if (!class_exists($itemclassname) || !is_a($itemclassname, '\\mod_feedback\\feedback_item_configurable', true)) {
         return true;
     }
     return $itemclassname::is_configured();

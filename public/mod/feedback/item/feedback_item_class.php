@@ -16,7 +16,7 @@
 
 defined('MOODLE_INTERNAL') || die;
 
-require_once(__DIR__ . '/feedback_item_configurable.php');
+require_once(__DIR__ . '/../classes/feedback_item_configurable.php');
 
 /**
  * Base class for feedback items

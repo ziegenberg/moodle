@@ -194,6 +194,38 @@ Feature: Test creating different types of feedback questions for anonymous feedb
       | recaptchapublickey  | abcdefghijkl |
       | recaptchaprivatekey | abcdefghijkl |
     And the following "mod_feedback > questions" exist:
+      | activity  | questiontype | label       |
+      | feedback0 | captcha      |             |
+      | feedback0 | textfield    | Your answer |
+    And the following config values are set as admin:
+      | recaptchapublickey  |  |
+      | recaptchaprivatekey |  |
+    When I am on the "Learning experience" "feedback activity" page logged in as student1
+    And I follow "Answer the questions"
+    Then I should not see "Captcha"
+    And I set the following fields to these values:
+      | Your answer | Some text |
+    And I press "Submit your answers"
+    And I should see "This is page after submit"
+
+  @javascript
+  Scenario: Students see that there are no questions when the only item is a disabled captcha
+    Given the following "users" exist:
+      | username | firstname | lastname |
+      | student1 | Student   | 1        |
+    And the following "courses" exist:
+      | fullname | shortname |
+      | Course 1 | C1        |
+    And the following "course enrolments" exist:
+      | user     | course | role    |
+      | student1 | C1     | student |
+    And the following "activities" exist:
+      | activity | name                | course | idnumber  |
+      | feedback | Learning experience | C1     | feedback0 |
+    And the following config values are set as admin:
+      | recaptchapublickey  | abcdefghijkl |
+      | recaptchaprivatekey | abcdefghijkl |
+    And the following "mod_feedback > questions" exist:
       | activity | questiontype |
       | feedback0 | captcha      |
     And the following config values are set as admin:
@@ -201,9 +233,7 @@ Feature: Test creating different types of feedback questions for anonymous feedb
       | recaptchaprivatekey |  |
     When I am on the "Learning experience" "feedback activity" page logged in as student1
     And I follow "Answer the questions"
-    Then I should not see "Captcha"
-    And I press "Submit your answers"
-    And I should see "This is page after submit"
+    Then I should see "No questions have been set up yet"
 
   @javascript
   Scenario: A captcha cannot be added when reCAPTCHA is disabled while the Add question menu is open
