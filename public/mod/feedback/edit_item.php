@@ -70,6 +70,13 @@ if (!$typ) {
 }
 
 $itemobj = feedback_get_item_class($typ);
+
+// Do not allow creating an item that cannot be used with the current site configuration
+// (for example, a captcha item when the reCAPTCHA keys have been removed).
+if (!$item->id && !feedback_item_is_configured($typ)) {
+    redirect($editurl, get_string('itemnotconfigured', 'feedback'), null, \core\output\notification::NOTIFY_WARNING);
+}
+
 $itemobj->build_editform($item, $feedback, $cm);
 
 if ($itemobj->is_cancelled()) {
