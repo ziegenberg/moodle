@@ -171,7 +171,7 @@ class mod_feedback_structure {
     public function is_empty() {
         $items = $this->get_items();
         $displayeditems = array_filter($items, function($item) {
-            return $item->typ !== 'pagebreak';
+            return $item->typ !== 'pagebreak' && feedback_item_is_configured($item->typ);
         });
         return !$displayeditems;
     }
