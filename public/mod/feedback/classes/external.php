@@ -472,9 +472,15 @@ class mod_feedback_external extends external_api {
         if ($userhasaccess || has_any_capability($capabilities, $context)) {
             // Remove previous warnings because, although the user might not have access, they have the proper capability.
             $warnings = [];
+            $canviewreports = has_any_capability($capabilities, $context);
             $feedbackstructure = new mod_feedback_structure($feedback, $cm, $completioncourse->id);
             if ($items = $feedbackstructure->get_items()) {
                 foreach ($items as $item) {
+                    // Students should not download items that cannot be used with the current site
+                    // configuration (for example, a captcha item when the reCAPTCHA keys are missing).
+                    if (!$canviewreports && !feedback_item_is_configured($item->typ)) {
+                        continue;
+                    }
                     $itemnumber = empty($item->itemnr) ? null : $item->itemnr;
                     unset($item->itemnr);   // Added by the function, not part of the record.
                     $exporter = new feedback_item_exporter($item, array('context' => $context, 'itemnumber' => $itemnumber));

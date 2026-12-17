@@ -313,8 +313,19 @@ class mod_feedback_completion extends mod_feedback_structure {
             if ($item->typ === 'pagebreak') {
                 $pages[] = [];
             } else if ($this->can_see_item($item) !== false) {
+                if (!feedback_item_is_configured($item->typ)) {
+                    // Skip items that cannot be used with the current site configuration (for example,
+                    // a captcha item when the reCAPTCHA keys have been removed).
+                    continue;
+                }
                 $pages[count($pages) - 1][] = $item;
             }
+        }
+        // Remove pages that only contain hidden items (for example, a page with only an
+        // unconfigured captcha) so that students are not sent to a blank page.
+        $pages = array_values(array_filter($pages));
+        if (!$pages) {
+            $pages = [[]];
         }
         return $pages;
     }
